@@ -1,0 +1,97 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  member
+  admin
+}
+
+enum Status {
+  pending
+  approved
+  rejected
+  archived
+}
+
+enum Category {
+  Projects
+  Events
+  Education
+  Community
+  Other
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  username     String    @unique @db.VarChar(50)
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  fullName     String?   @map("full_name") @db.VarChar(100)
+  bio          String?   @db.Text
+  avatarUrl    String?   @map("avatar_url") @db.VarChar(500)
+  role         Role      @default(member)
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  ideas        Idea[]
+  votes        Vote[]
+  comments     Comment[]
+
+  @@map("users")
+}
+
+model Idea {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @map("user_id")
+  title           String    @db.VarChar(150)
+  description     String    @db.Text
+  category        Category
+  status          Status    @default(pending)
+  isFeatured      Boolean   @default(false) @map("is_featured")
+  rejectionReason String?   @map("rejection_reason") @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at")
+  publishedAt     DateTime? @map("published_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  votes           Vote[]
+  comments        Comment[]
+
+  @@map("ideas")
+}
+
+model Vote {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  ideaId    Int      @map("idea_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ideaId])
+  @@map("votes")
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("user_id")
+  ideaId    Int      @map("idea_id")
+  content   String   @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idea      Idea     @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+
+  @@map("comments")
+}
