@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog"; // NEW (dialog)
 
-export default function CommentsSection({ ideaId, currentUser }) {
+export default function CommentsSection({
+  ideaId,
+  currentUser,
+  focusOnLoad = false,
+}) {
   const [comments, setComments] = useState([]);
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [commentToDelete, setCommentToDelete] = useState(null); // NEW (dialog)
+  const [deleting, setDeleting] = useState(false); // NEW (dialog)
+  const textareaRef = useRef(null);
 
   async function loadComments() {
     try {
@@ -29,6 +37,13 @@ export default function CommentsSection({ ideaId, currentUser }) {
   useEffect(() => {
     loadComments();
   }, [ideaId]);
+
+  // Place the cursor in the comment field when coming from the 💬 icon
+  useEffect(() => {
+    if (focusOnLoad && !loading) {
+      textareaRef.current?.focus();
+    }
+  }, [focusOnLoad, loading]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -67,13 +82,12 @@ export default function CommentsSection({ ideaId, currentUser }) {
     }
   }
 
-  async function handleDelete(commentId) {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this comment?"
-    );
+  // NEW (dialog): replaces handleDelete (no more window.confirm).
+  // Runs only after the user clicks "Delete" in the dialog.
+  async function confirmDelete() {
+    if (!commentToDelete) return;
 
-    if (!confirmed) return;
-
+    setDeleting(true);
     setError("");
 
     try {
@@ -82,7 +96,7 @@ export default function CommentsSection({ ideaId, currentUser }) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ commentId }),
+        body: JSON.stringify({ commentId: commentToDelete.id }),
       });
 
       const data = await response.json();
@@ -92,15 +106,21 @@ export default function CommentsSection({ ideaId, currentUser }) {
       }
 
       setComments((previous) =>
-        previous.filter((comment) => comment.id !== commentId)
+        previous.filter((comment) => comment.id !== commentToDelete.id)
       );
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeleting(false);
+      setCommentToDelete(null);
     }
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-white/10 bg-[#111a31] p-6 shadow-lg shadow-black/10">
+    <section
+      id="comments"
+      className="mt-6 scroll-mt-24 rounded-2xl border border-white/10 bg-[#111a31] p-6 shadow-lg shadow-black/10"
+    >
 
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/10 pb-4">
@@ -157,7 +177,7 @@ export default function CommentsSection({ ideaId, currentUser }) {
                 (currentUser.id === comment.userId ||
                   currentUser.role === "admin") && (
                   <button
-                    onClick={() => handleDelete(comment.id)}
+                    onClick={() => setCommentToDelete(comment)} // NEW (dialog)
                     className="mt-3 text-xs font-medium text-red-400 transition hover:text-red-300"
                   >
                     Delete comment
@@ -182,6 +202,7 @@ export default function CommentsSection({ ideaId, currentUser }) {
 
         <textarea
           id="comment"
+          ref={textareaRef}
           value={content}
           onChange={(event) => setContent(event.target.value)}
           maxLength={2000}
@@ -210,6 +231,21 @@ export default function CommentsSection({ ideaId, currentUser }) {
           {error}
         </p>
       )}
+
+      {/* NEW (dialog): confirmation dialog */}
+      <ConfirmDialog
+        open={commentToDelete !== null}
+        title="Delete this comment?"
+        message={
+          commentToDelete
+            ? `The comment by @${commentToDelete.author} will be permanently deleted. This action cannot be undone.`
+            : ""
+        }
+        confirmLabel="Delete"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setCommentToDelete(null)}
+      />
     </section>
   );
 }

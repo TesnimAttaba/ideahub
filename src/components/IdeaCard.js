@@ -96,7 +96,13 @@ export default function IdeaCard({ idea }) {
 
           <span className="text-slate-600">·</span>
 
-          <span>💬 {idea.comments} comments</span>
+          <Link
+            href={`/ideas/${idea.id}?comment=1#comments`}
+            aria-label={`Go to the comments of "${idea.title}"`}
+            className="rounded-md px-1.5 py-0.5 hover:bg-white/10 hover:text-blue-300"
+          >
+            💬 {idea.comments} comments
+          </Link>
         </div>
 
         {/* Error */}

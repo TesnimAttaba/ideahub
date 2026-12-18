@@ -5,8 +5,11 @@ import CommentsSection from "@/components/CommentsSection";
 import { getCurrentUser } from "@/lib/session";
 export const dynamic = "force-dynamic";
 
-export default async function IdeaDetailsPage({ params }) {
+export default async function IdeaDetailsPage({ params, searchParams }) { // NEW: searchParams
   const { id } = await params;
+  const { comment } = await searchParams; 
+  const focusOnLoad = comment === "1"; 
+
   const ideaId = Number(id);
   if (!Number.isInteger(ideaId)) notFound();
   const currentUser = await getCurrentUser();
@@ -19,7 +22,7 @@ export default async function IdeaDetailsPage({ params }) {
     },
   });
 
-  // BR04 : inexistante ou non approuvée = même 404
+  
   if (!row || row.status !== "approved") {
     notFound();
   }
@@ -71,7 +74,11 @@ export default async function IdeaDetailsPage({ params }) {
         </p>
       </article>
 
-      <CommentsSection ideaId={idea.id} currentUser={currentUser} />
+      <CommentsSection
+        ideaId={idea.id}
+        currentUser={currentUser}
+        focusOnLoad={focusOnLoad} 
+      />
     </main>
   );
 }

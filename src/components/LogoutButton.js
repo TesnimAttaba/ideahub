@@ -11,13 +11,12 @@ export default function LogoutButton() {
     router.refresh();
   }
 
-
-return (
-  <button
-    onClick={handleLogout}
-    className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500"
-  >
-    Logout
-  </button>
-);
+  return (
+    <button
+      onClick={handleLogout}
+      className="rounded-xl bg-red-600 px-6 py-3 font-semibold text-white shadow-lg shadow-red-600/20 transition hover:bg-red-500"
+    >
+      Logout
+    </button>
+  );
 }
